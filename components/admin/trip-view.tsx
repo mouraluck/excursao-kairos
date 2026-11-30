@@ -29,6 +29,8 @@ type Row = {
   seat: number;
   name: string;
   doc: string;
+  docType: string;
+  docNumber: string;
   phone: string;
   boarding: string;
 };
@@ -88,6 +90,7 @@ function PrintSheet({ trip, rows }: { trip: AdminTrip; rows: Row[] }) {
         <thead>
           <tr className="border-b-2 border-black text-left">
             <th className="py-1.5 pr-2">Nome</th>
+            <th className="w-14 py-1.5 pr-2">Tipo</th>
             <th className="py-1.5 pr-2">Documento</th>
             <th className="py-1.5 pr-2">Telefone</th>
             <th className="w-16 py-1.5 pr-2 text-center">Poltrona</th>
@@ -98,7 +101,7 @@ function PrintSheet({ trip, rows }: { trip: AdminTrip; rows: Row[] }) {
           <tbody key={group.key} className="break-inside-auto">
             <tr className="break-after-avoid">
               <th
-                colSpan={5}
+                colSpan={6}
                 className="border-b border-black bg-neutral-200 px-2 pb-1.5 pt-3 text-left text-base font-bold [print-color-adjust:exact]"
               >
                 {group.key ? `Embarque: ${group.label}` : group.label}
@@ -111,8 +114,9 @@ function PrintSheet({ trip, rows }: { trip: AdminTrip; rows: Row[] }) {
             {group.rows.map((r) => (
               <tr key={r.seat} className="break-inside-avoid border-b border-black/30">
                 <td className="py-1.5 pr-2">{r.name}</td>
-                <td className="py-1.5 pr-2 whitespace-nowrap">{r.doc}</td>
-                <td className="py-1.5 pr-2 whitespace-nowrap">{r.phone}</td>
+                <td className="py-1.5 pr-2 font-semibold">{r.docType}</td>
+                <td className="py-1.5 pr-2 whitespace-nowrap tabular-nums">{r.docNumber}</td>
+                <td className="py-1.5 pr-2 whitespace-nowrap tabular-nums">{r.phone}</td>
                 <td className="py-1.5 pr-2 text-center text-base font-bold">{r.seat}</td>
                 <td className="py-1.5 text-center">
                   <span className="inline-block size-4 border border-black" />
@@ -157,6 +161,8 @@ export function TripView({
         seat: Number(s),
         name: p?.name ?? "",
         doc: p?.document ? `${p.docType} ${formatDocument(p.docType, p.document)}` : "",
+        docType: p?.document ? p.docType : "",
+        docNumber: p?.document ? formatDocument(p.docType, p.document) : "",
         phone: formatPhone(p?.phone ?? ""),
         boarding: entry.boarding,
       };
