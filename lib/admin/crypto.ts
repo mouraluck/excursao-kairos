@@ -42,10 +42,29 @@ export async function deriveVerifier(login: string, password: string) {
 }
 
 /** Chave que criptografa os dados salvos neste navegador. */
-export async function deriveDataKey(login: string, password: string) {
+export async function deriveDataKey(
+  login: string,
+  password: string,
+  /** Só quando a pessoa pediu para lembrar o login neste aparelho. */
+  extractable = false,
+) {
   return crypto.subtle.deriveKey(
     params(DATA_SALT),
     await baseKey(secretOf(login, password)),
+    { name: "AES-GCM", length: 256 },
+    extractable,
+    ["encrypt", "decrypt"],
+  );
+}
+
+export async function exportDataKey(key: CryptoKey) {
+  return toBase64(new Uint8Array(await crypto.subtle.exportKey("raw", key)));
+}
+
+export async function importDataKey(encoded: string) {
+  return crypto.subtle.importKey(
+    "raw",
+    fromBase64(encoded) as BufferSource,
     { name: "AES-GCM", length: 256 },
     false,
     ["encrypt", "decrypt"],

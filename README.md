@@ -19,6 +19,7 @@ Viagens, passageiros e o mapa do ônibus de 46 lugares.
 - **Passageiros:** cada pessoa é cadastrada uma vez (nome, documento CPF/RG/CIN, telefone) e pode ser colocada em qualquer viagem. Ao preencher uma poltrona, digitar o nome sugere quem já está cadastrado.
 - **Planilhas:** exporta e importa `.xlsx` por viagem (com a coluna Poltrona) e do cadastro de passageiros. As colunas são reconhecidas pelo cabeçalho, em qualquer ordem.
 - **Dados:** o site é estático, então tudo fica no navegador de quem usa o painel, criptografado com a senha (AES-GCM). Não sincroniza entre aparelhos; use Exportar/Importar backup.
+- **Lembrar login:** opção na tela de entrada. Guarda no navegador a chave que abre os dados (não a senha) e entra direto nas próximas vezes. Quem usar aquele navegador entra sem senha, então é só para aparelho pessoal. "Sair" apaga o lembrete, e trocar a senha do painel também o invalida.
 - **Troca de senha:** exporte o backup antes de trocar os secrets e importe depois de entrar com a senha nova.
 - **Limite:** a conferência do login acontece no navegador. Use uma senha longa.
 

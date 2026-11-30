@@ -358,12 +358,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
         {(label || description) && (
           <label htmlFor={inputId} className="cursor-pointer text-left">
             {label && (
-              <div className="text-xs font-medium text-[var(--text-primary)] leading-tight">
+              <div className="text-base font-medium text-[var(--text-primary)] leading-tight">
                 {label}
               </div>
             )}
             {description && (
-              <div className="text-[11px] text-[var(--text-subtle)] mt-0.5 leading-relaxed">
+              <div className="text-sm text-[var(--text-muted)] mt-0.5 leading-relaxed">
                 {description}
               </div>
             )}
@@ -499,12 +499,12 @@ export const RadioGroupItem: React.FC<RadioGroupItemProps> = ({
       {(label || description) && (
         <label htmlFor={id} className="cursor-pointer text-left">
           {label && (
-            <div className="text-xs font-medium text-[var(--text-primary)] leading-tight">
+            <div className="text-base font-medium text-[var(--text-primary)] leading-tight">
               {label}
             </div>
           )}
           {description && (
-            <div className="text-[11px] text-[var(--text-subtle)] mt-0.5 leading-relaxed">
+            <div className="text-sm text-[var(--text-muted)] mt-0.5 leading-relaxed">
               {description}
             </div>
           )}
@@ -557,12 +557,12 @@ export const Switch: React.FC<SwitchProps> = ({
       {(label || description) && (
         <div className="text-left cursor-pointer" onClick={handleToggle}>
           {label && (
-            <div className="text-xs font-medium text-[var(--text-primary)] leading-tight">
+            <div className="text-base font-medium text-[var(--text-primary)] leading-tight">
               {label}
             </div>
           )}
           {description && (
-            <div className="text-[11px] text-[var(--text-subtle)] mt-0.5 leading-relaxed">
+            <div className="text-sm text-[var(--text-muted)] mt-0.5 leading-relaxed">
               {description}
             </div>
           )}

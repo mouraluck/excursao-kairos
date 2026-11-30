@@ -1,7 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { type FormEvent, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   BusFront,
   Download,
@@ -16,6 +22,7 @@ import { PeoplePage } from "@/components/admin/people-page";
 import { TripView } from "@/components/admin/trip-view";
 import { Button, Input, Notice } from "@/components/admin/ui";
 import { AnimatedTabs } from "@/components/easyui/animated-tabs";
+import { Switch } from "@/components/easyui/form";
 import { UndoToast } from "@/components/easyui/undo-toast";
 import { deriveDataKey, deriveVerifier } from "@/lib/admin/crypto";
 import {
@@ -25,6 +32,13 @@ import {
   emptyData,
   occupiedCount,
 } from "@/lib/admin/schema";
+import {
+  forgetLogin,
+  readRemembered,
+  rememberLogin,
+  restoreLogin,
+  subscribeRemembered,
+} from "@/lib/admin/remember";
 import { env, loadData, parseBackup, saveData } from "@/lib/admin/store";
 import { logoSrc, site } from "@/lib/site";
 
@@ -51,6 +65,35 @@ function Login({
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(false);
+
+  // Login lembrado neste aparelho: entra direto, sem pedir a senha.
+  const remembered = useSyncExternalStore(
+    subscribeRemembered,
+    readRemembered,
+    () => null,
+  );
+  const onLoginRef = useRef(onLogin);
+  useEffect(() => {
+    onLoginRef.current = onLogin;
+  });
+  useEffect(() => {
+    if (!remembered) return;
+    let cancelled = false;
+    void (async () => {
+      const key = await restoreLogin(remembered, VERIFIER);
+      const result = key ? await loadData(key) : null;
+      if (cancelled) return;
+      if (key && result?.ok) {
+        onLoginRef.current(key, result.data, result.migratedFrom);
+      } else {
+        forgetLogin();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [remembered]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -62,12 +105,13 @@ function Login({
         setError("Login ou senha incorretos.");
         return;
       }
-      const key = await deriveDataKey(login, password);
+      const key = await deriveDataKey(login, password, remember);
       const result = await loadData(key);
       if (!result.ok) {
         setError(LOAD_ERRORS[result.reason]);
         return;
       }
+      if (remember) await rememberLogin(VERIFIER, key);
       onLogin(key, result.data, result.migratedFrom);
     } catch {
       setError("Não foi possível entrar neste navegador.");
@@ -96,7 +140,11 @@ function Login({
           </div>
         </div>
 
-        {!VERIFIER ? (
+        {remembered && VERIFIER ? (
+          <p className="rounded-2xl border border-border bg-surface-inset p-4 text-base text-muted">
+            Entrando com o login lembrado neste aparelho...
+          </p>
+        ) : !VERIFIER ? (
           <p className="rounded-2xl border border-border bg-surface-inset p-4 text-base text-muted">
             O painel ainda não foi configurado. Defina os secrets{" "}
             <code className="font-semibold text-foreground">ADMIN_LOGIN</code> e{" "}
@@ -126,6 +174,12 @@ function Login({
                 required
               />
             </label>
+            <Switch
+              checked={remember}
+              onChange={setRemember}
+              label="Lembrar login neste aparelho"
+              description="Entra direto nas próximas vezes. Use só em aparelho seu."
+            />
             {error && (
               <Notice tone="danger">{error}</Notice>
             )}
@@ -420,6 +474,7 @@ export function AdminApp() {
             variant="outline"
             size="sm"
             onClick={() => {
+              forgetLogin();
               setKey(null);
               setUndo(null);
               setData(emptyData());
