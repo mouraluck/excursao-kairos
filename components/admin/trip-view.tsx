@@ -16,6 +16,7 @@ import {
   formatPhone,
   freeSeats,
   importTrip,
+  normalizeName,
   occupiedCount,
   upsertPerson,
 } from "@/lib/admin/schema";
@@ -32,7 +33,42 @@ type Row = {
   boarding: string;
 };
 
+// Ordem em que o ônibus passa. Embarques fora desta lista vêm depois, de A a Z.
+const ROUTE = ["cotia", "barra funda", "tiradentes", "aruja"];
+
+type BoardingGroup = { key: string; label: string; rows: Row[] };
+
+/** Agrupa por embarque, na ordem da rota, com os nomes de A a Z em cada grupo. */
+function groupByBoarding(rows: Row[]): BoardingGroup[] {
+  const groups = new Map<string, BoardingGroup>();
+  for (const row of rows) {
+    const label = row.boarding.trim();
+    const key = normalizeName(label);
+    const group = groups.get(key) ?? {
+      key,
+      label: label || "Embarque não informado",
+      rows: [],
+    };
+    group.rows.push(row);
+    groups.set(key, group);
+  }
+  const rank = (key: string) => {
+    if (!key) return ROUTE.length + 1;
+    const i = ROUTE.findIndex((stop) => key.includes(stop));
+    return i === -1 ? ROUTE.length : i;
+  };
+  return [...groups.values()]
+    .map((g) => ({
+      ...g,
+      rows: [...g.rows].sort((x, y) => x.name.localeCompare(y.name, "pt-BR")),
+    }))
+    .sort(
+      (x, y) => rank(x.key) - rank(y.key) || x.label.localeCompare(y.label, "pt-BR"),
+    );
+}
+
 function PrintSheet({ trip, rows }: { trip: AdminTrip; rows: Row[] }) {
+  const groups = groupByBoarding(rows);
   return (
     <div className="hidden bg-white p-0 text-black print:block">
       <header className="mb-4 flex items-end justify-between border-b-2 border-black pb-3">
@@ -51,28 +87,40 @@ function PrintSheet({ trip, rows }: { trip: AdminTrip; rows: Row[] }) {
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b-2 border-black text-left">
-            <th className="w-12 py-1.5 pr-2">Polt.</th>
             <th className="py-1.5 pr-2">Nome</th>
             <th className="py-1.5 pr-2">Documento</th>
             <th className="py-1.5 pr-2">Telefone</th>
-            <th className="py-1.5 pr-2">Embarque</th>
+            <th className="w-16 py-1.5 pr-2 text-center">Poltrona</th>
             <th className="w-16 py-1.5 text-center">Presença</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.seat} className="break-inside-avoid border-b border-black/30">
-              <td className="py-1.5 pr-2 font-bold">{r.seat}</td>
-              <td className="py-1.5 pr-2">{r.name}</td>
-              <td className="py-1.5 pr-2 whitespace-nowrap">{r.doc}</td>
-              <td className="py-1.5 pr-2 whitespace-nowrap">{r.phone}</td>
-              <td className="py-1.5 pr-2">{r.boarding}</td>
-              <td className="py-1.5 text-center">
-                <span className="inline-block size-4 border border-black" />
-              </td>
+        {groups.map((group) => (
+          <tbody key={group.key} className="break-inside-auto">
+            <tr className="break-after-avoid">
+              <th
+                colSpan={5}
+                className="border-b border-black bg-neutral-200 px-2 pb-1.5 pt-3 text-left text-base font-bold [print-color-adjust:exact]"
+              >
+                {group.key ? `Embarque: ${group.label}` : group.label}
+                <span className="ml-2 font-normal">
+                  ({group.rows.length}{" "}
+                  {group.rows.length === 1 ? "passageiro" : "passageiros"})
+                </span>
+              </th>
             </tr>
-          ))}
-        </tbody>
+            {group.rows.map((r) => (
+              <tr key={r.seat} className="break-inside-avoid border-b border-black/30">
+                <td className="py-1.5 pr-2">{r.name}</td>
+                <td className="py-1.5 pr-2 whitespace-nowrap">{r.doc}</td>
+                <td className="py-1.5 pr-2 whitespace-nowrap">{r.phone}</td>
+                <td className="py-1.5 pr-2 text-center text-base font-bold">{r.seat}</td>
+                <td className="py-1.5 text-center">
+                  <span className="inline-block size-4 border border-black" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
       </table>
       {rows.length === 0 && <p className="mt-4">Nenhum passageiro cadastrado.</p>}
     </div>
